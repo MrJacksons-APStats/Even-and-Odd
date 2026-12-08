@@ -58,9 +58,10 @@ main{padding:18px 0 40px}
 .btn.primary{background:var(--dark);border-color:var(--dark);color:#fff}
 .btn.primary:hover{background:var(--dark-2);border-color:var(--dark-2)}
 .gtop .btn{margin-left:auto}
-.eq{font-family:'STIX Two Text',Georgia,serif;font-size:1.45rem;text-align:center;background:var(--mist);border-radius:12px;padding:10px;margin:0 0 10px;min-height:56px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.eq{font-family:'STIX Two Text',Georgia,serif;font-size:1.7rem;text-align:center;background:var(--mist);border-radius:12px;padding:10px;margin:0 0 10px;min-height:56px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
 .eq i{font-style:italic}
-.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.8em;margin:0 3px;line-height:1.15}
+.eqin{display:inline-block;line-height:1.6}
+.fr{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;vertical-align:middle;font-size:.8em;margin:0 2px;line-height:1.15}
 .fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
 .fr>span:last-child{padding:0 4px}
 .medit .fr{margin:.1em 3px}
@@ -187,7 +188,7 @@ sup .caret{height:1em}
   .defs{gap:8px}
   .def{padding:10px 8px}
   .dm{font-size:1.35rem}
-  .prob{font-size:1.35rem}
+  .prob,.eq{font-size:1.35rem}
   #page-alg .card{padding:12px}
   .work{grid-template-columns:minmax(54px,.6fr) 28px minmax(96px,1fr) 28px minmax(96px,1fr);min-width:300px;column-gap:2px}
   .work .h{font-size:1.05rem}
@@ -316,10 +317,9 @@ sup .caret{height:1em}
           <button class="kp" data-k="neg" title="Insert −( )">−( )</button>
           <button class="kp" data-k="exp" title="Exponent box"><i>x</i><sup>□</sup></button>
           <button class="kp" data-k="sqrt" title="Square root">√( )</button>
-          <button class="kp" data-k="abs" title="Absolute value">| |</button>
           <button class="kp" data-k="frac" title="Fraction"><span class="fr"><span>□</span><span>□</span></span></button>
         </div>
-        <div class="mf-tip">Type ^ for an exponent and → (or Tab) to come back down · | for absolute value · / for a fraction bar (↓ and ↑ move between top and bottom)</div>
+        <div class="mf-tip">Type ^ for an exponent and → (or Tab) to come back down · / for a fraction bar (↓ and ↑ move between top and bottom)</div>
       </div>
       <div class="concl" id="aConcl" hidden></div>
       <div class="arow" id="aCheckRow"><button class="btn primary" id="aCheck">Check</button></div>
@@ -638,7 +638,7 @@ btns.forEach((b, i) => b.addEventListener('click', () => toggle(i)));
 
 function renderEq(){
   $('#eq').hidden = !st.showEq;
-  $('#eq').innerHTML = `<i>f</i>(${X}) = ${st.fn.eq}`;
+  $('#eq').innerHTML = `<span class="eqin"><i>f</i>(${X}) = ${st.fn.eq}</span>`;
   $('#eqBtn').setAttribute('aria-pressed', st.showEq);
   $('#eqBtn').textContent = st.showEq ? 'Hide equation' : 'Show equation';
 }
@@ -793,7 +793,6 @@ const TIP = {
   quartic:   `Remember: (−${X})${sup(4)} = ${X}${sup(4)} and (−${X})${sup(2)} = ${X}${sup(2)}, but (−${X})${sup(3)} = −${X}${sup(3)} and 3(−${X}) = −3${X}.`,
   rational:  `Remember: 1/(−${X}) = −1/${X}. Move the negative to the front of the fraction. A bottom like (−${X} + 2) can stay as it is.`,
   sqrt:      `The −${X} is stuck under the square root, so √(−${X}) can’t be simplified. Copy it down as it is.`,
-  absolute:  `Remember: |−${X}| = |${X}|, because absolute value removes the negative. Something like |−${X} + 2| can stay as it is.`,
 };
 const FAMS = {
   quadratic(){
@@ -827,16 +826,9 @@ const FAMS = {
     if (r < .7) return { parity:'neither', fam:'sqrt', html: `√<span class="rad">${X}</span>${pm(c)}`, f: x => Math.sqrt(x) + c };
     return { parity:'neither', fam:'sqrt', html: `√<span class="rad">${X}${pm(c)}</span>`, f: x => Math.sqrt(x + c) };
   },
-  absolute(){
-    if (Math.random() < .6){
-      const a = pick([1,1,1,2,3]), c = nz(-9,9);
-      return { parity:'even', fam:'absolute', html: `${a === 1 ? '' : a}|${X}|${pm(c)}`, f: x => a*Math.abs(x) + c };
-    }
-    const c = nz(-6,6);
-    return { parity:'neither', fam:'absolute', html: `|${X}${pm(c)}|`, f: x => Math.abs(x + c) };
-  },
+
 };
-const WEIGHTS = { quadratic:2, cubic:2, quartic:1.5, rational:1.5, absolute:1.5, sqrt:1 };
+const WEIGHTS = { quadratic:2, cubic:2, quartic:1.5, rational:1.5, sqrt:1 };   // no absolute value on this page
 function makeProblem(prevHtml){
   let p, guard = 0;
   do {
@@ -1271,7 +1263,7 @@ function validate(stage, i, v){
   const p = A.p;
   if (!v.trim()) return { ok:false, empty:true, hint:'Fill in this box.' };
   const g = compile(v);
-  if (!g) return { ok:false, hint:'I can’t read that yet. Check your parentheses and absolute value bars.' };
+  if (!g) return { ok:false, hint:'I can’t read that yet. Check your parentheses.' };
   const target = i === 0 ? x => p.f(-x) : x => -p.f(x);
   const n = normForm(v), tip = ' ' + TIP[p.fam];
   if (stage === 1){
